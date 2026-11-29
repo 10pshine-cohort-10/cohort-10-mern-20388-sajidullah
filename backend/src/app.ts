@@ -5,6 +5,7 @@ import pinoHttp from "pino-http";
 import { logger } from "./config/logger";
 import { AppError, errorHandler } from "./middlewares/errorHandler";
 import authRoutes from "./routes/auth.routes";
+import noteRoutes from "./routes/note.routes";
 
 const app: Application = express();
 
@@ -29,6 +30,7 @@ app.get("/api/health", (req: Request, res: Response) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/notes", noteRoutes);
 
 app.use((req: Request, res: Response, next: NextFunction) => {
   next(new AppError(`Can't find ${req.originalUrl} on this server!`, 404));

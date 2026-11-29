@@ -1,0 +1,163 @@
+import mongoose from "mongoose";
+import sanitizeHtml from "sanitize-html";
+import { Note, INote } from "../models/note.model";
+import { AppError } from "../middlewares/errorHandler";
+
+interface CreateNoteDTO {
+  title: string;
+  content?: string;
+}
+
+interface UpdateNoteDTO {
+  title?: string;
+  content?: string;
+}
+
+const sanitizeRichText = (dirtyHtml: string): string => {
+  return sanitizeHtml(dirtyHtml, {
+    allowedTags: [
+      "h1", "h2", "h3", "h4", "h5", "h6",
+      "p", "b", "i", "strong", "em", "strike", "code", "pre",
+      "ul", "ol", "li", "blockquote", "hr", "br", "a"
+    ],
+    allowedAttributes: {
+      a: ["href", "name", "target", "rel"],
+    },
+    allowedSchemes: ["http", "https", "mailto"],
+  });
+};
+
+export const createNote = async (
+  userId: string,
+  dto: CreateNoteDTO
+): Promise<INote> => {
+  try {
+    const title = dto.title?.trim();
+    if (!title) {
+      throw new AppError("Note title is required", 400);
+    }
+
+    const sanitizedContent = dto.content ? sanitizeRichText(dto.content) : "";
+
+    const note = await Note.create({
+      title,
+      content: sanitizedContent,
+      user: new mongoose.Types.ObjectId(userId),
+    });
+
+    return note;
+  } catch (error: unknown) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "name" in error &&
+      (error as { name: string }).name === "ValidationError"
+    ) {
+      const message = error instanceof Error ? error.message : "Validation error";
+      throw new AppError(message, 400);
+    }
+    throw error;
+  }
+};
+
+export const getNotes = async (userId: string): Promise<INote[]> => {
+  try {
+    const notes = await Note.find({ user: userId }).sort({ createdAt: -1 });
+    return notes;
+  } catch (error: unknown) {
+    throw error;
+  }
+};
+
+export const getNoteById = async (
+  noteId: string,
+  userId: string
+): Promise<INote> => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(noteId)) {
+      throw new AppError("Note not found", 404);
+    }
+
+    const note = await Note.findOne({ _id: noteId, user: userId });
+    if (!note) {
+      throw new AppError("Note not found", 404);
+    }
+
+    return note;
+  } catch (error: unknown) {
+    throw error;
+  }
+};
+
+export const updateNote = async (
+  noteId: string,
+  userId: string,
+  dto: UpdateNoteDTO
+): Promise<INote> => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(noteId)) {
+      throw new AppError("Note not found", 404);
+    }
+
+    const updates: Partial<{ title: string; content: string }> = {};
+
+    if (dto.title !== undefined) {
+      const trimmedTitle = dto.title.trim();
+      if (!trimmedTitle) {
+        throw new AppError("Note title cannot be empty", 400);
+      }
+      updates.title = trimmedTitle;
+    }
+
+    if (dto.content !== undefined) {
+      updates.content = sanitizeRichText(dto.content);
+    }
+
+    const updatedNote = await Note.findOneAndUpdate(
+      { _id: noteId, user: userId },
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedNote) {
+      throw new AppError("Note not found", 404);
+    }
+
+    return updatedNote;
+  } catch (error: unknown) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "name" in error &&
+      (error as { name: string }).name === "ValidationError"
+    ) {
+      const message = error instanceof Error ? error.message : "Validation error";
+      throw new AppError(message, 400);
+    }
+    throw error;
+  }
+};
+
+export const deleteNote = async (
+  noteId: string,
+  userId: string
+): Promise<void> => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(noteId)) {
+      throw new AppError("Note not found", 404);
+    }
+
+    const deleted = await Note.findOneAndDelete({ _id: noteId, user: userId });
+    if (!deleted) {
+      throw new AppError("Note not found", 404);
+    }
+  } catch (error: unknown) {
+    throw error;
+  }
+};
