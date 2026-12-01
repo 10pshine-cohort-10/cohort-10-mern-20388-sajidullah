@@ -1,4 +1,5 @@
 import "dotenv/config";
+import jwt, { SignOptions } from "jsonwebtoken";
 import app from "./app";
 import { connectDB } from "./config/db";
 import { logger } from "./config/logger";
@@ -20,15 +21,27 @@ const PLACEHOLDER_SECRETS = new Set([
   "secret",
 ]);
 
+const validateAuthConfig = (): void => {
+  const jwtSecret = process.env.JWT_SECRET?.trim();
+  if (!jwtSecret || jwtSecret.length < 32 || PLACEHOLDER_SECRETS.has(jwtSecret)) {
+    logger.error(
+      "Configuration error: JWT_SECRET must be set to a strong non-placeholder secret (at least 32 characters)"
+    );
+    process.exit(1);
+  }
+
+  const expiresIn = (process.env.JWT_EXPIRES_IN || "1d") as SignOptions["expiresIn"];
+  try {
+    jwt.sign({ id: "startup-check" }, jwtSecret, { expiresIn });
+  } catch (error: unknown) {
+    logger.error({ err: error }, "Configuration error: JWT_EXPIRES_IN is invalid");
+    process.exit(1);
+  }
+};
+
 const startServer = async (): Promise<void> => {
   try {
-    const jwtSecret = process.env.JWT_SECRET?.trim();
-    if (!jwtSecret || jwtSecret.length < 32 || PLACEHOLDER_SECRETS.has(jwtSecret)) {
-      logger.error(
-        "Configuration error: JWT_SECRET must be set to a strong non-placeholder secret (at least 32 characters)"
-      );
-      process.exit(1);
-    }
+    validateAuthConfig();
 
     await connectDB();
     await Promise.all([User.init(), Note.init()]);
