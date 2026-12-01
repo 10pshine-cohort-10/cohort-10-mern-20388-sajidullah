@@ -3,12 +3,12 @@ import sanitizeHtml from "sanitize-html";
 import { Note, INote } from "../models/note.model";
 import { AppError } from "../middlewares/errorHandler";
 
-interface CreateNoteDTO {
+export interface CreateNoteDTO {
   title: string;
   content?: string;
 }
 
-interface UpdateNoteDTO {
+export interface UpdateNoteDTO {
   title?: string;
   content?: string;
 }
@@ -32,6 +32,14 @@ export const createNote = async (
   dto: CreateNoteDTO
 ): Promise<INote> => {
   try {
+    if (dto.title !== undefined && typeof dto.title !== "string") {
+      throw new AppError("Note title must be a string", 400);
+    }
+
+    if (dto.content !== undefined && typeof dto.content !== "string") {
+      throw new AppError("Note content must be a string", 400);
+    }
+
     const title = dto.title?.trim();
     if (!title) {
       throw new AppError("Note title is required", 400);
@@ -105,6 +113,9 @@ export const updateNote = async (
     const updates: Partial<{ title: string; content: string }> = {};
 
     if (dto.title !== undefined) {
+      if (typeof dto.title !== "string") {
+        throw new AppError("Note title must be a string", 400);
+      }
       const trimmedTitle = dto.title.trim();
       if (!trimmedTitle) {
         throw new AppError("Note title cannot be empty", 400);
@@ -113,6 +124,9 @@ export const updateNote = async (
     }
 
     if (dto.content !== undefined) {
+      if (typeof dto.content !== "string") {
+        throw new AppError("Note content must be a string", 400);
+      }
       updates.content = sanitizeRichText(dto.content);
     }
 

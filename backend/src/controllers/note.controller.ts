@@ -5,8 +5,16 @@ import {
   getNoteById,
   updateNote,
   deleteNote,
+  CreateNoteDTO,
+  UpdateNoteDTO,
 } from "../services/note.service";
 import { AppError } from "../middlewares/errorHandler";
+
+type NoteBodyRequest = Request<Record<string, string>, unknown, unknown>;
+
+const isPlainObject = (body: unknown): body is Record<string, unknown> => {
+  return typeof body === "object" && body !== null && !Array.isArray(body);
+};
 
 const getParamId = (req: Request): string => {
   const { id } = req.params;
@@ -17,8 +25,49 @@ const getParamId = (req: Request): string => {
   return noteId;
 };
 
+const parseCreatePayload = (body: unknown): CreateNoteDTO => {
+  if (!isPlainObject(body)) {
+    throw new AppError("Invalid request body", 400);
+  }
+
+  const { title, content } = body;
+
+  if (typeof title !== "string" || !title.trim()) {
+    throw new AppError(
+      title !== undefined && typeof title !== "string"
+        ? "Note title must be a string"
+        : "Note title is required",
+      400
+    );
+  }
+
+  if (content !== undefined && typeof content !== "string") {
+    throw new AppError("Note content must be a string", 400);
+  }
+
+  return { title, content };
+};
+
+const parseUpdatePayload = (body: unknown): UpdateNoteDTO => {
+  if (!isPlainObject(body)) {
+    throw new AppError("Invalid request body", 400);
+  }
+
+  const { title, content } = body;
+
+  if (title !== undefined && typeof title !== "string") {
+    throw new AppError("Note title must be a string", 400);
+  }
+
+  if (content !== undefined && typeof content !== "string") {
+    throw new AppError("Note content must be a string", 400);
+  }
+
+  return { title, content };
+};
+
 export const create = async (
-  req: Request,
+  req: NoteBodyRequest,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
@@ -27,7 +76,8 @@ export const create = async (
       throw new AppError("Authentication required", 401);
     }
 
-    const note = await createNote(req.user.id, req.body);
+    const dto = parseCreatePayload(req.body);
+    const note = await createNote(req.user.id, dto);
 
     res.status(201).json({
       status: "success",
@@ -83,7 +133,7 @@ export const getOne = async (
 };
 
 export const update = async (
-  req: Request,
+  req: NoteBodyRequest,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
@@ -93,7 +143,8 @@ export const update = async (
     }
 
     const id = getParamId(req);
-    const note = await updateNote(id, req.user.id, req.body);
+    const dto = parseUpdatePayload(req.body);
+    const note = await updateNote(id, req.user.id, dto);
 
     res.status(200).json({
       status: "success",
