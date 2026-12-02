@@ -5,6 +5,7 @@ export interface IUser extends Document {
   name: string;
   email: string;
   password?: string;
+  noteCount: number;
   comparePassword(candidatePassword: string): Promise<boolean>;
   createdAt: Date;
   updatedAt: Date;
@@ -44,6 +45,11 @@ const userSchema = new Schema<IUser>(
         message: "Password cannot exceed 72 bytes",
       },
       select: false,
+    },
+    noteCount: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
   },
   {

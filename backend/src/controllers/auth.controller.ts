@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { registerUser, loginUser, getCurrentUser } from "../services/auth.service";
+import { revokeToken } from "../services/token-revocation.service";
 import { AppError } from "../middlewares/errorHandler";
 
 type AuthRequest = Request<Record<string, string>, unknown, unknown>;
@@ -82,6 +83,16 @@ export const logout = async (
   next: NextFunction
 ): Promise<void> => {
   try {
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.startsWith("Bearer ")
+      ? authHeader.split(" ")[1]
+      : undefined;
+    if (!token) {
+      throw new AppError("Authentication token is missing", 401);
+    }
+
+    await revokeToken(token, req.user?.exp);
+
     res.status(200).json({
       status: "success",
       message: "Logged out successfully",

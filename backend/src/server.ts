@@ -5,6 +5,7 @@ import { connectDB } from "./config/db";
 import { logger } from "./config/logger";
 import { User } from "./models/user.model";
 import { Note } from "./models/note.model";
+import { TokenRevocation } from "./models/token-revocation.model";
 
 const PORT =
   process.env.PORT !== undefined &&
@@ -44,7 +45,7 @@ const startServer = async (): Promise<void> => {
     validateAuthConfig();
 
     await connectDB();
-    await Promise.all([User.init(), Note.init()]);
+    await Promise.all([User.init(), Note.init(), TokenRevocation.init()]);
 
     const server = app.listen(PORT, (err?: Error) => {
       if (err) {

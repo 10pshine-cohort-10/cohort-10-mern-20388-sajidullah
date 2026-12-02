@@ -8,6 +8,7 @@ import {
   CreateNoteDTO,
   UpdateNoteDTO,
 } from "../services/note.service";
+import { parseNotePagination } from "../services/note-policy";
 import { AppError } from "../middlewares/errorHandler";
 
 type NoteBodyRequest = Request<Record<string, string>, unknown, unknown>;
@@ -98,12 +99,21 @@ export const getAll = async (
       throw new AppError("Authentication required", 401);
     }
 
-    const notes = await getNotes(req.user.id);
+    const pagination = parseNotePagination(req.query.page, req.query.limit);
+    const { notes, total } = await getNotes(req.user.id, pagination);
 
     res.status(200).json({
       status: "success",
       results: notes.length,
-      data: { notes },
+      data: {
+        notes,
+        pagination: {
+          page: pagination.page,
+          limit: pagination.limit,
+          totalResults: total,
+          totalPages: Math.ceil(total / pagination.limit),
+        },
+      },
     });
   } catch (error: unknown) {
     next(error);

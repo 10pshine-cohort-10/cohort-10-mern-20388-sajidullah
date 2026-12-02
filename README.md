@@ -32,3 +32,15 @@ Cohort 10 — MERN (NodeJS+ReactJS) Notes Application for Sajidullah Khan.
 
 6. Health Check:
    Verify server status by opening `http://localhost:5000/api/health`.
+
+## Notes API
+
+Creating notes is limited to 100 notes per account. `GET /api/notes` returns
+the first 20 notes by default and supports `page` and `limit` query parameters.
+Both values must be positive integers, and `limit` cannot exceed 100. The
+response includes pagination metadata (`page`, `limit`, `totalResults`, and
+`totalPages`) alongside the notes. For example, use
+`GET /api/notes?page=2&limit=10` to request the second page.
+
+`POST /api/auth/logout` requires the current bearer token. It revokes that
+token, which is rejected by subsequent authenticated requests until its expiry.

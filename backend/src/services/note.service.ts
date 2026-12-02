@@ -1,7 +1,13 @@
 import mongoose from "mongoose";
 import sanitizeHtml from "sanitize-html";
 import { Note, INote } from "../models/note.model";
+import { User } from "../models/user.model";
 import { AppError } from "../middlewares/errorHandler";
+import {
+  assertNoteQuotaAvailable,
+  MAX_NOTES_PER_USER,
+  NotePagination,
+} from "./note-policy";
 
 export interface CreateNoteDTO {
   title: string;
@@ -27,6 +33,47 @@ const sanitizeRichText = (dirtyHtml: string): string => {
   });
 };
 
+const ensureNoteCount = async (userId: string): Promise<void> => {
+  const hasCount = await User.exists({
+    _id: userId,
+    noteCount: { $exists: true },
+  });
+  if (hasCount) {
+    return;
+  }
+
+  const count = await Note.countDocuments({ user: userId });
+  await User.updateOne(
+    { _id: userId, noteCount: { $exists: false } },
+    { $set: { noteCount: count } }
+  );
+};
+
+const reserveNoteSlot = async (userId: string): Promise<void> => {
+  await ensureNoteCount(userId);
+
+  const updatedUser = await User.findOneAndUpdate(
+    { _id: userId, noteCount: { $lt: MAX_NOTES_PER_USER } },
+    { $inc: { noteCount: 1 } },
+    { new: true }
+  );
+  if (updatedUser) {
+    return;
+  }
+
+  if (!(await User.exists({ _id: userId }))) {
+    throw new AppError("User not found", 404);
+  }
+  assertNoteQuotaAvailable(MAX_NOTES_PER_USER);
+};
+
+const releaseNoteSlot = async (userId: string): Promise<void> => {
+  await User.updateOne(
+    { _id: userId, noteCount: { $gt: 0 } },
+    { $inc: { noteCount: -1 } }
+  );
+};
+
 export const createNote = async (
   userId: string,
   dto: CreateNoteDTO
@@ -47,11 +94,19 @@ export const createNote = async (
 
     const sanitizedContent = dto.content ? sanitizeRichText(dto.content) : "";
 
-    const note = await Note.create({
-      title,
-      content: sanitizedContent,
-      user: new mongoose.Types.ObjectId(userId),
-    });
+    await reserveNoteSlot(userId);
+
+    let note: INote;
+    try {
+      note = await Note.create({
+        title,
+        content: sanitizedContent,
+        user: new mongoose.Types.ObjectId(userId),
+      });
+    } catch (error: unknown) {
+      await releaseNoteSlot(userId);
+      throw error;
+    }
 
     return note;
   } catch (error: unknown) {
@@ -71,10 +126,20 @@ export const createNote = async (
   }
 };
 
-export const getNotes = async (userId: string): Promise<INote[]> => {
+export const getNotes = async (
+  userId: string,
+  pagination: NotePagination
+): Promise<{ notes: INote[]; total: number }> => {
   try {
-    const notes = await Note.find({ user: userId }).sort({ createdAt: -1 });
-    return notes;
+    const filter = { user: userId };
+    const [notes, total] = await Promise.all([
+      Note.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(pagination.skip)
+        .limit(pagination.limit),
+      Note.countDocuments(filter),
+    ]);
+    return { notes, total };
   } catch (error: unknown) {
     throw error;
   }
@@ -167,10 +232,17 @@ export const deleteNote = async (
       throw new AppError("Note not found", 404);
     }
 
+    const noteExists = await Note.exists({ _id: noteId, user: userId });
+    if (!noteExists) {
+      throw new AppError("Note not found", 404);
+    }
+
+    await ensureNoteCount(userId);
     const deleted = await Note.findOneAndDelete({ _id: noteId, user: userId });
     if (!deleted) {
       throw new AppError("Note not found", 404);
     }
+    await releaseNoteSlot(userId);
   } catch (error: unknown) {
     throw error;
   }
