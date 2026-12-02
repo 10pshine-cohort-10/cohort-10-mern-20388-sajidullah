@@ -8,6 +8,7 @@ import {
   MAX_NOTES_PER_USER,
   NotePagination,
 } from "./note-policy";
+import { logger } from "../config/logger";
 
 export interface CreateNoteDTO {
   title: string;
@@ -49,29 +50,61 @@ const ensureNoteCount = async (userId: string): Promise<void> => {
   );
 };
 
+const reconcileNoteCount = async (userId: string): Promise<number> => {
+  const actualCount = await Note.countDocuments({ user: userId });
+  await User.updateOne({ _id: userId }, { $set: { noteCount: actualCount } });
+  return actualCount;
+};
+
 const reserveNoteSlot = async (userId: string): Promise<void> => {
   await ensureNoteCount(userId);
 
-  const updatedUser = await User.findOneAndUpdate(
+  let updatedUser = await User.findOneAndUpdate(
     { _id: userId, noteCount: { $lt: MAX_NOTES_PER_USER } },
     { $inc: { noteCount: 1 } },
     { new: true }
   );
-  if (updatedUser) {
-    return;
-  }
+  if (!updatedUser) {
+    if (!(await User.exists({ _id: userId }))) {
+      throw new AppError("User not found", 404);
+    }
 
-  if (!(await User.exists({ _id: userId }))) {
-    throw new AppError("User not found", 404);
+    const actualCount = await reconcileNoteCount(userId);
+    assertNoteQuotaAvailable(actualCount);
+    updatedUser = await User.findOneAndUpdate(
+      { _id: userId, noteCount: { $lt: MAX_NOTES_PER_USER } },
+      { $inc: { noteCount: 1 } },
+      { new: true }
+    );
+    if (!updatedUser) {
+      assertNoteQuotaAvailable(MAX_NOTES_PER_USER);
+    }
   }
-  assertNoteQuotaAvailable(MAX_NOTES_PER_USER);
 };
 
 const releaseNoteSlot = async (userId: string): Promise<void> => {
-  await User.updateOne(
+  const result = await User.updateOne(
     { _id: userId, noteCount: { $gt: 0 } },
     { $inc: { noteCount: -1 } }
   );
+  if (result.modifiedCount !== 1) {
+    throw new Error("Note quota counter could not be decremented");
+  }
+};
+
+const recoverNoteCount = async (
+  userId: string,
+  operation: string
+): Promise<void> => {
+  try {
+    await reconcileNoteCount(userId);
+  } catch (error: unknown) {
+    logger.error(
+      { err: error, userId, operation },
+      "Failed to reconcile note count"
+    );
+    throw error;
+  }
 };
 
 export const createNote = async (
@@ -104,7 +137,19 @@ export const createNote = async (
         user: new mongoose.Types.ObjectId(userId),
       });
     } catch (error: unknown) {
-      await releaseNoteSlot(userId);
+      try {
+        await releaseNoteSlot(userId);
+      } catch (releaseError: unknown) {
+        logger.error(
+          { err: releaseError, userId },
+          "Failed to release note quota reservation"
+        );
+        try {
+          await recoverNoteCount(userId, "failed note creation");
+        } catch {
+          // Preserve the original note creation error after logging both failures.
+        }
+      }
       throw error;
     }
 
@@ -134,7 +179,7 @@ export const getNotes = async (
     const filter = { user: userId };
     const [notes, total] = await Promise.all([
       Note.find(filter)
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip(pagination.skip)
         .limit(pagination.limit),
       Note.countDocuments(filter),
@@ -234,6 +279,7 @@ export const deleteNote = async (
 
     const noteExists = await Note.exists({ _id: noteId, user: userId });
     if (!noteExists) {
+      await recoverNoteCount(userId, "delete retry for missing note");
       throw new AppError("Note not found", 404);
     }
 
@@ -242,7 +288,15 @@ export const deleteNote = async (
     if (!deleted) {
       throw new AppError("Note not found", 404);
     }
-    await releaseNoteSlot(userId);
+    try {
+      await releaseNoteSlot(userId);
+    } catch (releaseError: unknown) {
+      logger.error(
+        { err: releaseError, userId },
+        "Failed to release note quota after deletion"
+      );
+      await recoverNoteCount(userId, "failed note deletion");
+    }
   } catch (error: unknown) {
     throw error;
   }

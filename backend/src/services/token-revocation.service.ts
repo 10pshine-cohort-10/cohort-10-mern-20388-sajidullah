@@ -13,10 +13,22 @@ export const revokeToken = async (
   token: string,
   expiresAt?: number
 ): Promise<void> => {
-  await TokenRevocation.create({
-    tokenHash: hashToken(token),
-    ...(expiresAt !== undefined && {
-      expiresAt: new Date(expiresAt * 1000),
-    }),
-  });
+  try {
+    await TokenRevocation.create({
+      tokenHash: hashToken(token),
+      ...(expiresAt !== undefined && {
+        expiresAt: new Date(expiresAt * 1000),
+      }),
+    });
+  } catch (error: unknown) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === 11000
+    ) {
+      return;
+    }
+    throw error;
+  }
 };

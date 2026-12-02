@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "test": "node --import tsx --test src/services/note-policy.test.ts test/token-revocation.test.mjs",
+    "test": "node --import tsx --test src/services/note-policy.test.ts test/token-revocation.test.ts",
     "start": "node dist/server.js"
   },
   "keywords": [],
