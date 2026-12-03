@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { AppError } from "./errorHandler";
+import { isTokenRevoked } from "../services/token-revocation.service";
 
 export interface TokenPayload {
   id: string;
@@ -17,11 +18,11 @@ declare global {
   }
 }
 
-export const authenticate = (
+export const authenticate = async (
   req: Request,
   res: Response,
   next: NextFunction
-): void => {
+): Promise<void> => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -35,19 +36,24 @@ export const authenticate = (
     }
 
     const decoded = jwt.verify(token, secret) as TokenPayload;
+    if (await isTokenRevoked(token)) {
+      throw new AppError("Authentication token has been revoked", 401);
+    }
+
     req.user = {
       id: decoded.id,
       email: decoded.email,
+      exp: decoded.exp,
     };
 
     next();
   } catch (error: unknown) {
-    if (error instanceof jwt.JsonWebTokenError) {
-      next(new AppError("Invalid authentication token", 401));
-      return;
-    }
     if (error instanceof jwt.TokenExpiredError) {
       next(new AppError("Authentication token has expired", 401));
+      return;
+    }
+    if (error instanceof jwt.JsonWebTokenError) {
+      next(new AppError("Invalid authentication token", 401));
       return;
     }
     next(error);

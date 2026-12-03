@@ -1,16 +1,34 @@
 import { Request, Response, NextFunction } from "express";
 import { registerUser, loginUser, getCurrentUser } from "../services/auth.service";
+import { revokeToken } from "../services/token-revocation.service";
 import { AppError } from "../middlewares/errorHandler";
 
+type AuthRequest = Request<Record<string, string>, unknown, unknown>;
+
+const isPlainObject = (body: unknown): body is Record<string, unknown> => {
+  return typeof body === "object" && body !== null && !Array.isArray(body);
+};
+
 export const signup = async (
-  req: Request,
+  req: AuthRequest,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
+    if (!isPlainObject(req.body)) {
+      throw new AppError("Invalid request body", 400);
+    }
+
     const { name, email, password } = req.body;
 
-    if (!name || !email || !password) {
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !name.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       throw new AppError("Name, email, and password are required", 400);
     }
 
@@ -27,14 +45,23 @@ export const signup = async (
 };
 
 export const login = async (
-  req: Request,
+  req: AuthRequest,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
+    if (!isPlainObject(req.body)) {
+      throw new AppError("Invalid request body", 400);
+    }
+
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password
+    ) {
       throw new AppError("Email and password are required", 400);
     }
 
@@ -56,6 +83,16 @@ export const logout = async (
   next: NextFunction
 ): Promise<void> => {
   try {
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.startsWith("Bearer ")
+      ? authHeader.split(" ")[1]
+      : undefined;
+    if (!token) {
+      throw new AppError("Authentication token is missing", 401);
+    }
+
+    await revokeToken(token, req.user?.exp);
+
     res.status(200).json({
       status: "success",
       message: "Logged out successfully",
