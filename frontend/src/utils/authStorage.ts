@@ -47,7 +47,15 @@ export const saveAuthSession = (token: string, user: StoredUser): void => {
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
   } catch {
-    // Ignore storage quota errors
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+    } catch {
+      // Ignore cleanup failures
+    }
+    throw new Error(
+      "Unable to save your session in browser storage. Please check your browser storage settings and try again."
+    );
   }
 };
 

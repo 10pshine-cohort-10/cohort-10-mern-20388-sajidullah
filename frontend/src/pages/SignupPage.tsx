@@ -2,7 +2,6 @@ import { ChangeEvent, FormEvent, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
 import { FormInput } from "../components/FormInput";
-import { ApiError } from "../services/apiClient";
 import { signup } from "../services/authService";
 import { getStoredToken } from "../utils/authStorage";
 import { SignupFormErrors, validateSignupForm } from "../utils/validation";
@@ -22,6 +21,7 @@ export const SignupPage = () => {
 
   const handleNameChange = (event: ChangeEvent<HTMLInputElement>): void => {
     setName(event.target.value);
+    setServerError("");
     if (fieldErrors.name) {
       setFieldErrors((prev) => ({ ...prev, name: undefined }));
     }
@@ -29,6 +29,7 @@ export const SignupPage = () => {
 
   const handleEmailChange = (event: ChangeEvent<HTMLInputElement>): void => {
     setEmail(event.target.value);
+    setServerError("");
     if (fieldErrors.email) {
       setFieldErrors((prev) => ({ ...prev, email: undefined }));
     }
@@ -36,6 +37,7 @@ export const SignupPage = () => {
 
   const handlePasswordChange = (event: ChangeEvent<HTMLInputElement>): void => {
     setPassword(event.target.value);
+    setServerError("");
     if (fieldErrors.password) {
       setFieldErrors((prev) => ({ ...prev, password: undefined }));
     }
@@ -62,11 +64,11 @@ export const SignupPage = () => {
       });
       navigate("/", { replace: true });
     } catch (error: unknown) {
-      if (error instanceof ApiError) {
-        setServerError(error.message);
-      } else {
-        setServerError("Unable to create account. Please try again.");
-      }
+      setServerError(
+        error instanceof Error
+          ? error.message
+          : "Unable to create account. Please try again."
+      );
     } finally {
       setIsLoading(false);
     }

@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
+import { ApiError } from "../services/apiClient";
 import { getMe } from "../services/authService";
 import {
   clearAuthSession,
@@ -11,31 +12,74 @@ export interface ProtectedRouteProps {
   children: ReactNode;
 }
 
+type SessionStatus = "checking" | "authenticated" | "unauthenticated" | "error";
+
 export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
-  const [status, setStatus] = useState<"checking" | "authenticated" | "unauthenticated">(
-    () => (getStoredToken() ? "checking" : "unauthenticated")
+  const [status, setStatus] = useState<SessionStatus>(() =>
+    getStoredToken() ? "checking" : "unauthenticated"
   );
+  const [errorMessage, setErrorMessage] = useState<string>("");
+  const [retryCount, setRetryCount] = useState<number>(0);
 
   useEffect(() => {
-    const token = getStoredToken();
-    if (!token) {
+    const capturedToken = getStoredToken();
+    if (!capturedToken) {
       setStatus("unauthenticated");
       return;
     }
 
     let isMounted = true;
+    setStatus("checking");
+    setErrorMessage("");
 
     const verifySession = async (): Promise<void> => {
       try {
         const user = await getMe();
+        const currentToken = getStoredToken();
+        if (currentToken !== capturedToken) {
+          if (isMounted) {
+            setStatus(currentToken ? "authenticated" : "unauthenticated");
+          }
+          return;
+        }
+
+        try {
+          saveAuthSession(capturedToken, user);
+        } catch {
+          // Token is already stored; ignore optional user profile refresh failure
+        }
+
         if (isMounted) {
-          saveAuthSession(token, user);
           setStatus("authenticated");
         }
-      } catch {
-        clearAuthSession();
+      } catch (error: unknown) {
+        const currentToken = getStoredToken();
+        if (currentToken !== capturedToken) {
+          if (isMounted) {
+            setStatus(currentToken ? "authenticated" : "unauthenticated");
+          }
+          return;
+        }
+
+        const isAuthRejection =
+          error instanceof ApiError &&
+          (error.statusCode === 401 || error.statusCode === 403);
+
+        if (isAuthRejection) {
+          clearAuthSession();
+          if (isMounted) {
+            setStatus("unauthenticated");
+          }
+          return;
+        }
+
         if (isMounted) {
-          setStatus("unauthenticated");
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Unable to verify your session. Please try again."
+          );
+          setStatus("error");
         }
       }
     };
@@ -45,7 +89,7 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [retryCount]);
 
   if (status === "checking") {
     return <div className="loading-screen">Verifying your session...</div>;
@@ -53,6 +97,29 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
   if (status === "unauthenticated") {
     return <Navigate to="/login" replace />;
+  }
+
+  if (status === "error") {
+    return (
+      <main className="auth-wrapper">
+        <section className="auth-card">
+          <h1 className="auth-title">Connection issue</h1>
+          <p className="auth-subtitle">
+            We couldn&apos;t verify your session right now.
+          </p>
+          <div className="alert-banner" role="alert">
+            {errorMessage}
+          </div>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => setRetryCount((prev) => prev + 1)}
+          >
+            Retry
+          </button>
+        </section>
+      </main>
+    );
   }
 
   return <>{children}</>;

@@ -1,18 +1,32 @@
 import { ChangeEvent, FormEvent, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AuthLayout } from "../components/AuthLayout";
 import { FormInput } from "../components/FormInput";
-import { ApiError } from "../services/apiClient";
 import { login } from "../services/authService";
 import { getStoredToken } from "../utils/authStorage";
 import { LoginFormErrors, validateLoginForm } from "../utils/validation";
 
+const extractLogoutError = (state: unknown): string => {
+  if (
+    typeof state === "object" &&
+    state !== null &&
+    "logoutError" in state &&
+    typeof state.logoutError === "string"
+  ) {
+    return state.logoutError;
+  }
+  return "";
+};
+
 export const LoginPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [fieldErrors, setFieldErrors] = useState<LoginFormErrors>({});
-  const [serverError, setServerError] = useState<string>("");
+  const [serverError, setServerError] = useState<string>(() =>
+    extractLogoutError(location.state)
+  );
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   if (getStoredToken()) {
@@ -21,6 +35,7 @@ export const LoginPage = () => {
 
   const handleEmailChange = (event: ChangeEvent<HTMLInputElement>): void => {
     setEmail(event.target.value);
+    setServerError("");
     if (fieldErrors.email) {
       setFieldErrors((prev) => ({ ...prev, email: undefined }));
     }
@@ -28,6 +43,7 @@ export const LoginPage = () => {
 
   const handlePasswordChange = (event: ChangeEvent<HTMLInputElement>): void => {
     setPassword(event.target.value);
+    setServerError("");
     if (fieldErrors.password) {
       setFieldErrors((prev) => ({ ...prev, password: undefined }));
     }
@@ -50,11 +66,11 @@ export const LoginPage = () => {
       await login({ email: email.trim(), password });
       navigate("/", { replace: true });
     } catch (error: unknown) {
-      if (error instanceof ApiError) {
-        setServerError(error.message);
-      } else {
-        setServerError("Unable to sign in. Please try again.");
-      }
+      setServerError(
+        error instanceof Error
+          ? error.message
+          : "Unable to sign in. Please try again."
+      );
     } finally {
       setIsLoading(false);
     }

@@ -122,7 +122,9 @@ body {
 
 .field-error {
   font-size: 0.8rem;
-  color: var(--coral-glow);
+  color: var(--jet-black);
+  border-left: 3px solid var(--coral-glow);
+  padding-left: 0.45rem;
   font-weight: 500;
 }
 
@@ -142,8 +144,8 @@ body {
   padding: 0.75rem 1rem;
   margin-top: 0.25rem;
   font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--white);
+  font-weight: 700;
+  color: var(--jet-black);
   background-color: var(--coral-glow);
   border: none;
   border-radius: 8px;
@@ -161,7 +163,7 @@ body {
 
 .btn-primary:disabled {
   background-color: var(--silver);
-  color: var(--blue-slate);
+  color: var(--jet-black);
   cursor: not-allowed;
 }
 
@@ -179,11 +181,13 @@ body {
 .btn-secondary:hover:not(:disabled) {
   background-color: var(--coral-glow);
   border-color: var(--coral-glow);
+  color: var(--jet-black);
 }
 
 .btn-secondary:disabled {
   background-color: var(--silver);
   border-color: var(--silver);
+  color: var(--jet-black);
   cursor: not-allowed;
 }
 
@@ -197,13 +201,16 @@ body {
 }
 
 .auth-link {
-  color: var(--coral-glow);
+  color: var(--jet-black);
   font-weight: 600;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--coral-glow);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
 .auth-link:hover {
-  text-decoration: underline;
+  color: var(--blue-slate);
 }
 
 .dashboard-shell {
@@ -236,7 +243,7 @@ body {
 
 .dashboard-user-email {
   font-size: 0.9rem;
-  color: var(--silver);
+  color: var(--white);
 }
 
 .dashboard-content {
