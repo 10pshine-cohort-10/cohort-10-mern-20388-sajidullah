@@ -59,6 +59,14 @@ export const saveAuthSession = (token: string, user: StoredUser): void => {
   }
 };
 
+export const updateStoredUser = (user: StoredUser): void => {
+  try {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  } catch {
+    throw new Error("Unable to update cached user profile in browser storage.");
+  }
+};
+
 export const clearAuthSession = (): void => {
   try {
     localStorage.removeItem(TOKEN_KEY);

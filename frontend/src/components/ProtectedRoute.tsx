@@ -5,7 +5,7 @@ import { getMe } from "../services/authService";
 import {
   clearAuthSession,
   getStoredToken,
-  saveAuthSession,
+  updateStoredUser,
 } from "../utils/authStorage";
 
 export interface ProtectedRouteProps {
@@ -44,9 +44,9 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
         }
 
         try {
-          saveAuthSession(capturedToken, user);
+          updateStoredUser(user);
         } catch {
-          // Token is already stored; ignore optional user profile refresh failure
+          // Token remains intact; ignore optional profile cache failure
         }
 
         if (isMounted) {
@@ -91,6 +91,11 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
     };
   }, [retryCount]);
 
+  const handleSignOut = (): void => {
+    clearAuthSession();
+    setStatus("unauthenticated");
+  };
+
   if (status === "checking") {
     return <div className="loading-screen">Verifying your session...</div>;
   }
@@ -110,13 +115,22 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
           <div className="alert-banner" role="alert">
             {errorMessage}
           </div>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => setRetryCount((prev) => prev + 1)}
-          >
-            Retry
-          </button>
+          <div className="auth-actions">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setRetryCount((prev) => prev + 1)}
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handleSignOut}
+            >
+              Sign out
+            </button>
+          </div>
         </section>
       </main>
     );

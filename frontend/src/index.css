@@ -82,6 +82,12 @@ body {
   gap: 1rem;
 }
 
+.auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
 .form-field {
   display: flex;
   flex-direction: column;
