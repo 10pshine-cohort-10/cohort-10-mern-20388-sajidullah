@@ -10,6 +10,9 @@ export interface IUser extends Document {
   updatedAt: Date;
 }
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+const MAX_EMAIL_LENGTH = 254;
+
 const userSchema = new Schema<IUser>(
   {
     name: {
@@ -25,7 +28,12 @@ const userSchema = new Schema<IUser>(
       unique: true,
       lowercase: true,
       trim: true,
-      match: [/^\S+@\S+\.\S+$/, "Please provide a valid email"],
+      maxlength: [MAX_EMAIL_LENGTH, "Email cannot exceed 254 characters"],
+      validate: {
+        validator: (val: string): boolean =>
+          val.length <= MAX_EMAIL_LENGTH && EMAIL_REGEX.test(val),
+        message: "Please provide a valid email",
+      },
     },
     password: {
       type: String,
@@ -54,9 +62,13 @@ userSchema.pre("save", async function () {
 });
 
 userSchema.methods.comparePassword = async function (
+  this: IUser,
   candidatePassword: string
 ): Promise<boolean> {
   try {
+    if (!this.password) {
+      return false;
+    }
     return await bcrypt.compare(candidatePassword, this.password);
   } catch (error: unknown) {
     throw error;
