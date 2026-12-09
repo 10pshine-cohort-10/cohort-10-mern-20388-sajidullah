@@ -16,7 +16,7 @@
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: var(--jet-black);
+  background-color: var(--white);
   color: var(--jet-black);
   line-height: 1.5;
   min-height: 100vh;
@@ -28,7 +28,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background-color: var(--jet-black);
+  background-color: var(--white);
 }
 
 .auth-card {
@@ -38,7 +38,8 @@ body {
   border-radius: 12px;
   padding: 2rem;
   border: 1px solid var(--silver);
-  box-shadow: 0 12px 28px color-mix(in srgb, var(--jet-black) 40%, transparent);
+  border-top: 4px solid var(--coral-glow);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--jet-black) 10%, transparent);
 }
 
 .auth-brand {
@@ -222,8 +223,8 @@ body {
 
 .dashboard-shell {
   min-height: 100vh;
-  background-color: var(--jet-black);
-  color: var(--white);
+  background-color: var(--white);
+  color: var(--jet-black);
   display: flex;
   flex-direction: column;
 }
@@ -233,8 +234,8 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 1rem 2rem;
-  background-color: var(--blue-slate);
-  border-bottom: 1px solid color-mix(in srgb, var(--silver) 30%, transparent);
+  background-color: var(--jet-black);
+  border-bottom: 3px solid var(--coral-glow);
 }
 
 .dashboard-brand {
@@ -273,17 +274,19 @@ body {
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--silver);
   flex-wrap: wrap;
 }
 
 .dashboard-heading {
   font-size: 1.5rem;
-  color: var(--white);
+  color: var(--jet-black);
 }
 
 .dashboard-subheading {
   font-size: 0.9rem;
-  color: var(--silver);
+  color: var(--blue-slate);
   margin-top: 0.2rem;
 }
 
@@ -335,6 +338,12 @@ body {
   justify-content: space-between;
   gap: 1rem;
   min-height: 185px;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--jet-black) 6%, transparent);
+  transition: border-color 0.15s ease;
+}
+
+.note-card:hover {
+  border-color: var(--blue-slate);
 }
 
 .note-card-title {
@@ -412,14 +421,14 @@ body {
 
 .pagination-info {
   font-size: 0.9rem;
-  color: var(--white);
-  font-weight: 500;
+  color: var(--jet-black);
+  font-weight: 600;
 }
 
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: color-mix(in srgb, var(--jet-black) 75%, transparent);
+  background-color: color-mix(in srgb, var(--jet-black) 65%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -437,7 +446,7 @@ body {
   border-radius: 12px;
   border: 1px solid var(--silver);
   padding: 1.5rem;
-  box-shadow: 0 20px 40px color-mix(in srgb, var(--jet-black) 50%, transparent);
+  box-shadow: 0 20px 40px color-mix(in srgb, var(--jet-black) 25%, transparent);
 }
 
 .modal-dialog--wide {
@@ -506,7 +515,7 @@ body {
   flex-wrap: wrap;
   gap: 0.35rem;
   padding: 0.5rem;
-  background-color: color-mix(in srgb, var(--silver) 25%, var(--white));
+  background-color: color-mix(in srgb, var(--silver) 22%, var(--white));
   border-bottom: 1px solid var(--silver);
 }
 
@@ -586,8 +595,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--jet-black);
-  color: var(--white);
+  background-color: var(--white);
+  color: var(--jet-black);
   font-size: 1rem;
 }
 
