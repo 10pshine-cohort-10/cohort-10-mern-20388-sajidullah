@@ -1,6 +1,7 @@
-import { ChangeEvent, FormEvent, MouseEvent, useEffect, useState } from "react";
+import { ChangeEvent, FormEvent, MouseEvent, useEffect, useRef, useState } from "react";
 import { Note } from "../services/noteService";
 import { MAX_NOTE_TITLE_LENGTH, validateNoteTitle } from "../utils/noteHelpers";
+import { useModalFocus } from "../utils/useModalFocus";
 import { FormInput } from "./FormInput";
 import { RichTextEditor } from "./RichTextEditor";
 
@@ -14,6 +15,7 @@ export interface NoteModalProps {
 }
 
 export const NoteModal = ({ note, onClose, onSave }: NoteModalProps) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [title, setTitle] = useState<string>(note?.title ?? "");
   const [content, setContent] = useState<string>(note?.content ?? "");
   const [titleError, setTitleError] = useState<string>("");
@@ -21,6 +23,8 @@ export const NoteModal = ({ note, onClose, onSave }: NoteModalProps) => {
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
   const isEditing = note !== null;
+
+  useModalFocus(dialogRef);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
@@ -96,7 +100,11 @@ export const NoteModal = ({ note, onClose, onSave }: NoteModalProps) => {
       aria-modal="true"
       aria-labelledby="note-modal-title"
     >
-      <div className="modal-dialog modal-dialog--wide">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="modal-dialog modal-dialog--wide"
+      >
         <div className="modal-header">
           <h2 id="note-modal-title" className="modal-title">
             {isEditing ? "Edit Note" : "New Note"}

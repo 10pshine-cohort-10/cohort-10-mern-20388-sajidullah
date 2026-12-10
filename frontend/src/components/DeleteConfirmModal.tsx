@@ -1,5 +1,6 @@
-import { MouseEvent, useEffect, useState } from "react";
+import { MouseEvent, useEffect, useRef, useState } from "react";
 import { Note } from "../services/noteService";
+import { useModalFocus } from "../utils/useModalFocus";
 
 export interface DeleteConfirmModalProps {
   note: Note;
@@ -12,8 +13,11 @@ export const DeleteConfirmModal = ({
   onClose,
   onConfirm,
 }: DeleteConfirmModalProps) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
+
+  useModalFocus(dialogRef);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
@@ -59,7 +63,7 @@ export const DeleteConfirmModal = ({
       aria-modal="true"
       aria-labelledby="delete-modal-title"
     >
-      <div className="modal-dialog">
+      <div ref={dialogRef} tabIndex={-1} className="modal-dialog">
         <div className="modal-header">
           <h2 id="delete-modal-title" className="modal-title">
             Delete Note

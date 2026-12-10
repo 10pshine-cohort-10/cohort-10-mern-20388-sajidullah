@@ -28,6 +28,8 @@ const ALLOWED_TAGS = [
 ];
 
 const ALLOWED_ATTR = ["href", "name", "target", "rel"];
+const BLOCK_SEPARATOR_SELECTOR =
+  "p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, div, hr, br";
 
 export const sanitizeNoteHtml = (dirtyHtml: string): string => {
   return DOMPurify.sanitize(dirtyHtml, {
@@ -41,6 +43,11 @@ export const extractNotePreview = (html: string, maxLength = 140): string => {
 
   const sanitized = sanitizeNoteHtml(html);
   const parsed = new DOMParser().parseFromString(sanitized, "text/html");
+
+  parsed.body.querySelectorAll(BLOCK_SEPARATOR_SELECTOR).forEach((element) => {
+    element.after(parsed.createTextNode(" "));
+  });
+
   const normalized = (parsed.body.textContent || "").replace(/\s+/g, " ").trim();
 
   if (!normalized) return "";

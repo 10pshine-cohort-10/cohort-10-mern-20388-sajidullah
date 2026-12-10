@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DeleteConfirmModal } from "../components/DeleteConfirmModal";
 import { NoteCard } from "../components/NoteCard";
@@ -28,6 +28,7 @@ const DEFAULT_PAGINATION: PaginationMeta = {
 export const DashboardPage = () => {
   const navigate = useNavigate();
   const user = getStoredUser();
+  const shellRef = useRef<HTMLDivElement>(null);
 
   const [notes, setNotes] = useState<Note[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>(DEFAULT_PAGINATION);
@@ -40,6 +41,14 @@ export const DashboardPage = () => {
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [deletingNote, setDeletingNote] = useState<Note | null>(null);
   const [refreshTick, setRefreshTick] = useState<number>(0);
+
+  const isAnyModalOpen = isModalOpen || deletingNote !== null;
+
+  useEffect(() => {
+    if (shellRef.current) {
+      shellRef.current.inert = isAnyModalOpen;
+    }
+  }, [isAnyModalOpen]);
 
   const handleAuthRejection = useCallback(
     (error: unknown): boolean => {
@@ -69,6 +78,13 @@ export const DashboardPage = () => {
         if (!isMounted || controller.signal.aborted) {
           return;
         }
+
+        const lastValidPage = Math.max(1, result.pagination.totalPages);
+        if (currentPage > lastValidPage) {
+          setCurrentPage(lastValidPage);
+          return;
+        }
+
         setNotes(result.notes);
         setPagination(result.pagination);
       } catch (error: unknown) {
@@ -184,128 +200,134 @@ export const DashboardPage = () => {
   const isQuotaReached = pagination.totalResults >= MAX_NOTES_PER_USER;
 
   return (
-    <div className="dashboard-shell">
-      <header className="dashboard-header">
-        <div className="dashboard-brand">
-          <span className="auth-brand-dot" aria-hidden="true" />
-          <h1>Notes Workspace</h1>
-        </div>
-        <div className="dashboard-user-bar">
-          {user && (
-            <span className="dashboard-user-email">
-              {user.name} ({user.email})
-            </span>
-          )}
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-          >
-            {isLoggingOut ? "Signing out..." : "Logout"}
-          </button>
-        </div>
-      </header>
-
-      <main className="dashboard-content">
-        <section className="dashboard-toolbar">
-          <div>
-            <h2 className="dashboard-heading">Your Notes</h2>
-            <p className="dashboard-subheading">
-              {pagination.totalResults} of {MAX_NOTES_PER_USER} notes used
-            </p>
+    <>
+      <div
+        ref={shellRef}
+        className="dashboard-shell"
+        aria-hidden={isAnyModalOpen || undefined}
+      >
+        <header className="dashboard-header">
+          <div className="dashboard-brand">
+            <span className="auth-brand-dot" aria-hidden="true" />
+            <h1>Notes Workspace</h1>
           </div>
-          <button
-            type="button"
-            className="btn-primary dashboard-create-btn"
-            onClick={handleOpenCreateModal}
-            disabled={isQuotaReached || isLoadingNotes}
-            title={
-              isQuotaReached
-                ? `Maximum limit of ${MAX_NOTES_PER_USER} notes reached`
-                : undefined
-            }
-          >
-            {isQuotaReached ? "Note Limit Reached" : "+ New Note"}
-          </button>
-        </section>
-
-        {isLoadingNotes && (
-          <div className="dashboard-status-card" aria-live="polite">
-            Loading your notes...
-          </div>
-        )}
-
-        {!isLoadingNotes && notesError && (
-          <div className="dashboard-status-card" role="alert">
-            <p className="status-error-text">{notesError}</p>
-            <button
-              type="button"
-              className="btn-primary dashboard-retry-btn"
-              onClick={() => setRefreshTick((prev) => prev + 1)}
-            >
-              Retry
-            </button>
-          </div>
-        )}
-
-        {!isLoadingNotes && !notesError && notes.length === 0 && (
-          <div className="empty-state">
-            <h3>No notes yet</h3>
-            <p>Create your first rich-text note to get started.</p>
-            <button
-              type="button"
-              className="btn-primary dashboard-retry-btn"
-              onClick={handleOpenCreateModal}
-            >
-              Create First Note
-            </button>
-          </div>
-        )}
-
-        {!isLoadingNotes && !notesError && notes.length > 0 && (
-          <>
-            <div className="notes-grid">
-              {notes.map((note) => (
-                <NoteCard
-                  key={note._id}
-                  note={note}
-                  onEdit={handleOpenEditModal}
-                  onDelete={(target) => setDeletingNote(target)}
-                />
-              ))}
-            </div>
-
-            {pagination.totalPages > 1 && (
-              <nav className="pagination-bar" aria-label="Notes pagination">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                  disabled={currentPage <= 1}
-                >
-                  Previous
-                </button>
-                <span className="pagination-info">
-                  Page {pagination.page} of {pagination.totalPages}
-                </span>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() =>
-                    setCurrentPage((prev) =>
-                      Math.min(pagination.totalPages, prev + 1)
-                    )
-                  }
-                  disabled={currentPage >= pagination.totalPages}
-                >
-                  Next
-                </button>
-              </nav>
+          <div className="dashboard-user-bar">
+            {user && (
+              <span className="dashboard-user-email">
+                {user.name} ({user.email})
+              </span>
             )}
-          </>
-        )}
-      </main>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+            >
+              {isLoggingOut ? "Signing out..." : "Logout"}
+            </button>
+          </div>
+        </header>
+
+        <main className="dashboard-content">
+          <section className="dashboard-toolbar">
+            <div>
+              <h2 className="dashboard-heading">Your Notes</h2>
+              <p className="dashboard-subheading">
+                {pagination.totalResults} of {MAX_NOTES_PER_USER} notes used
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn-primary dashboard-create-btn"
+              onClick={handleOpenCreateModal}
+              disabled={isQuotaReached || isLoadingNotes}
+              title={
+                isQuotaReached
+                  ? `Maximum limit of ${MAX_NOTES_PER_USER} notes reached`
+                  : undefined
+              }
+            >
+              {isQuotaReached ? "Note Limit Reached" : "+ New Note"}
+            </button>
+          </section>
+
+          {isLoadingNotes && (
+            <div className="dashboard-status-card" aria-live="polite">
+              Loading your notes...
+            </div>
+          )}
+
+          {!isLoadingNotes && notesError && (
+            <div className="dashboard-status-card" role="alert">
+              <p className="status-error-text">{notesError}</p>
+              <button
+                type="button"
+                className="btn-primary dashboard-retry-btn"
+                onClick={() => setRefreshTick((prev) => prev + 1)}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {!isLoadingNotes && !notesError && notes.length === 0 && (
+            <div className="empty-state">
+              <h3>No notes yet</h3>
+              <p>Create your first rich-text note to get started.</p>
+              <button
+                type="button"
+                className="btn-primary dashboard-retry-btn"
+                onClick={handleOpenCreateModal}
+              >
+                Create First Note
+              </button>
+            </div>
+          )}
+
+          {!isLoadingNotes && !notesError && notes.length > 0 && (
+            <>
+              <div className="notes-grid">
+                {notes.map((note) => (
+                  <NoteCard
+                    key={note._id}
+                    note={note}
+                    onEdit={handleOpenEditModal}
+                    onDelete={(target) => setDeletingNote(target)}
+                  />
+                ))}
+              </div>
+
+              {pagination.totalPages > 1 && (
+                <nav className="pagination-bar" aria-label="Notes pagination">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                    disabled={currentPage <= 1}
+                  >
+                    Previous
+                  </button>
+                  <span className="pagination-info">
+                    Page {pagination.page} of {pagination.totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() =>
+                      setCurrentPage((prev) =>
+                        Math.min(pagination.totalPages, prev + 1)
+                      )
+                    }
+                    disabled={currentPage >= pagination.totalPages}
+                  >
+                    Next
+                  </button>
+                </nav>
+              )}
+            </>
+          )}
+        </main>
+      </div>
 
       {isModalOpen && (
         <NoteModal
@@ -323,6 +345,6 @@ export const DashboardPage = () => {
           onConfirm={handleConfirmDelete}
         />
       )}
-    </div>
+    </>
   );
 };

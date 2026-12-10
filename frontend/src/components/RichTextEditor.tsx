@@ -22,6 +22,7 @@ export const RichTextEditor = ({
     ],
     content: sanitizeNoteHtml(content),
     editable: !disabled,
+    shouldRerenderOnTransaction: true,
     onUpdate: ({ editor: activeEditor }) => {
       onChange(activeEditor.getHTML());
     },
@@ -29,7 +30,7 @@ export const RichTextEditor = ({
 
   useEffect(() => {
     if (editor) {
-      editor.setEditable(!disabled);
+      editor.setEditable(!disabled, false);
     }
   }, [editor, disabled]);
 
