@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DeleteConfirmModal } from "../components/DeleteConfirmModal";
 import { NoteCard } from "../components/NoteCard";
@@ -44,7 +44,7 @@ export const DashboardPage = () => {
 
   const isAnyModalOpen = isModalOpen || deletingNote !== null;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shellRef.current) {
       shellRef.current.inert = isAnyModalOpen;
     }
