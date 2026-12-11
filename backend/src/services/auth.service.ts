@@ -6,6 +6,7 @@ interface UserResponse {
   id: string;
   name: string;
   email: string;
+  createdAt?: Date;
 }
 
 interface AuthResult {
@@ -128,8 +129,51 @@ export const getCurrentUser = async (userId: string): Promise<UserResponse> => {
       id: user._id.toString(),
       name: user.name,
       email: user.email,
+      createdAt: user.createdAt,
     };
   } catch (error: unknown) {
+    throw error;
+  }
+};
+
+export const updateUserPassword = async (
+  userId: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> => {
+  try {
+    const user = await User.findById(userId).select("+password");
+    if (!user) {
+      throw new AppError("User not found", 404);
+    }
+
+    const isCurrentValid = await user.comparePassword(currentPassword);
+    if (!isCurrentValid) {
+      throw new AppError("Current password is incorrect", 401);
+    }
+
+    if (currentPassword === newPassword) {
+      throw new AppError(
+        "New password must be different from current password",
+        400
+      );
+    }
+
+    user.password = newPassword;
+    await user.save();
+  } catch (error: unknown) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "name" in error &&
+      (error as { name: string }).name === "ValidationError"
+    ) {
+      const message = error instanceof Error ? error.message : "Validation error";
+      throw new AppError(message, 400);
+    }
     throw error;
   }
 };

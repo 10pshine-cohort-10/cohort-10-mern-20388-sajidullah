@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { DeleteConfirmModal } from "../components/DeleteConfirmModal";
 import { NoteCard } from "../components/NoteCard";
 import { NoteModal } from "../components/NoteModal";
@@ -217,6 +217,9 @@ export const DashboardPage = () => {
                 {user.name} ({user.email})
               </span>
             )}
+            <Link className="header-nav-link" to="/profile">
+              Profile
+            </Link>
             <button
               type="button"
               className="btn-secondary"
