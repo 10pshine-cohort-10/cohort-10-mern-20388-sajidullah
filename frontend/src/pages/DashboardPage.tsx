@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { DeleteConfirmModal } from "../components/DeleteConfirmModal";
+import { Navbar } from "../components/Navbar";
 import { NoteCard } from "../components/NoteCard";
 import { NoteModal } from "../components/NoteModal";
 import { ApiError } from "../services/apiClient";
-import { logout } from "../services/authService";
 import {
   Note,
   PaginationMeta,
@@ -13,7 +13,7 @@ import {
   getNotes,
   updateNote,
 } from "../services/noteService";
-import { clearAuthSession, getStoredUser } from "../utils/authStorage";
+import { clearAuthSession } from "../utils/authStorage";
 import { MAX_NOTES_PER_USER } from "../utils/noteHelpers";
 
 const NOTES_PER_PAGE = 12;
@@ -27,7 +27,6 @@ const DEFAULT_PAGINATION: PaginationMeta = {
 
 export const DashboardPage = () => {
   const navigate = useNavigate();
-  const user = getStoredUser();
   const shellRef = useRef<HTMLDivElement>(null);
 
   const [notes, setNotes] = useState<Note[]>([]);
@@ -35,7 +34,6 @@ export const DashboardPage = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [isLoadingNotes, setIsLoadingNotes] = useState<boolean>(true);
   const [notesError, setNotesError] = useState<string>("");
-  const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
 
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingNote, setEditingNote] = useState<Note | null>(null);
@@ -114,28 +112,6 @@ export const DashboardPage = () => {
     };
   }, [currentPage, refreshTick, handleAuthRejection]);
 
-  const handleLogout = async (): Promise<void> => {
-    setIsLoggingOut(true);
-
-    try {
-      await logout();
-      navigate("/login", { replace: true });
-    } catch (err: unknown) {
-      if (err instanceof ApiError && err.statusCode === 401) {
-        navigate("/login", { replace: true });
-        return;
-      }
-
-      const logoutError =
-        err instanceof Error
-          ? err.message
-          : "Signed out locally, but the server logout request failed.";
-      navigate("/login", { replace: true, state: { logoutError } });
-    } finally {
-      setIsLoggingOut(false);
-    }
-  };
-
   const handleOpenCreateModal = (): void => {
     setEditingNote(null);
     setIsModalOpen(true);
@@ -206,30 +182,7 @@ export const DashboardPage = () => {
         className="dashboard-shell"
         aria-hidden={isAnyModalOpen || undefined}
       >
-        <header className="dashboard-header">
-          <div className="dashboard-brand">
-            <span className="auth-brand-dot" aria-hidden="true" />
-            <h1>Notes Workspace</h1>
-          </div>
-          <div className="dashboard-user-bar">
-            {user && (
-              <span className="dashboard-user-email">
-                {user.name} ({user.email})
-              </span>
-            )}
-            <Link className="header-nav-link" to="/profile">
-              Profile
-            </Link>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={handleLogout}
-              disabled={isLoggingOut}
-            >
-              {isLoggingOut ? "Signing out..." : "Logout"}
-            </button>
-          </div>
-        </header>
+        <Navbar />
 
         <main className="dashboard-content">
           <section className="dashboard-toolbar">

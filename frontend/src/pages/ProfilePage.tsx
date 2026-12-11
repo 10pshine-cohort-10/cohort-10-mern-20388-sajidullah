@@ -1,6 +1,7 @@
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { FormInput } from "../components/FormInput";
+import { Navbar } from "../components/Navbar";
 import { ApiError } from "../services/apiClient";
 import { AuthUser, getMe, logout, updatePassword } from "../services/authService";
 import { clearAuthSession, getStoredUser } from "../utils/authStorage";
@@ -181,25 +182,7 @@ export const ProfilePage = () => {
 
   return (
     <div className="dashboard-shell">
-      <header className="dashboard-header">
-        <div className="dashboard-brand">
-          <span className="auth-brand-dot" aria-hidden="true" />
-          <h1>Notes Workspace</h1>
-        </div>
-        <div className="dashboard-user-bar">
-          <Link className="header-nav-link" to="/">
-            Back to Notes
-          </Link>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-          >
-            {isLoggingOut ? "Signing out..." : "Logout"}
-          </button>
-        </div>
-      </header>
+      <Navbar />
 
       <main className="dashboard-content">
         <section className="dashboard-toolbar">
