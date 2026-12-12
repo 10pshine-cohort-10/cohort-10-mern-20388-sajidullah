@@ -1,5 +1,10 @@
 import { Request, Response, NextFunction } from "express";
-import { registerUser, loginUser, getCurrentUser } from "../services/auth.service";
+import {
+  registerUser,
+  loginUser,
+  getCurrentUser,
+  updateUserPassword,
+} from "../services/auth.service";
 import { revokeToken } from "../services/token-revocation.service";
 import { AppError } from "../middlewares/errorHandler";
 
@@ -117,6 +122,42 @@ export const getMe = async (
     res.status(200).json({
       status: "success",
       data: { user },
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+};
+
+export const updatePassword = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    if (!req.user?.id) {
+      throw new AppError("Authentication required", 401);
+    }
+
+    if (!isPlainObject(req.body)) {
+      throw new AppError("Invalid request body", 400);
+    }
+
+    const { currentPassword, newPassword } = req.body;
+
+    if (
+      typeof currentPassword !== "string" ||
+      typeof newPassword !== "string" ||
+      !currentPassword ||
+      !newPassword
+    ) {
+      throw new AppError("Current password and new password are required", 400);
+    }
+
+    await updateUserPassword(req.user.id, currentPassword, newPassword);
+
+    res.status(200).json({
+      status: "success",
+      message: "Password updated successfully",
     });
   } catch (error: unknown) {
     next(error);
