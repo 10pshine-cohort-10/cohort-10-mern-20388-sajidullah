@@ -248,12 +248,14 @@ body {
 .dashboard-brand {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.45rem;
   text-decoration: none;
 }
 
 .dashboard-header h1 {
-  font-size: 1.2rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--jet-black);
 }
 
@@ -384,12 +386,13 @@ body {
 }
 
 .dashboard-heading {
-  font-size: 1.5rem;
+  font-size: 1.15rem;
+  font-weight: 700;
   color: var(--jet-black);
 }
 
 .dashboard-subheading {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   color: var(--blue-slate);
   margin-top: 0.2rem;
 }
@@ -415,7 +418,13 @@ body {
   gap: 0.85rem;
 }
 
+.empty-state h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
 .empty-state p {
+  font-size: 0.92rem;
   color: var(--blue-slate);
 }
 
@@ -451,7 +460,7 @@ body {
 }
 
 .note-card-title {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--jet-black);
   margin-bottom: 0.5rem;
@@ -736,7 +745,7 @@ body {
 }
 
 .profile-card-title {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--jet-black);
   margin-bottom: 1.15rem;
