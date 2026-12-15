@@ -16,7 +16,7 @@
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: var(--jet-black);
+  background-color: var(--white);
   color: var(--jet-black);
   line-height: 1.5;
   min-height: 100vh;
@@ -28,7 +28,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background-color: var(--jet-black);
+  background-color: var(--white);
 }
 
 .auth-card {
@@ -38,7 +38,8 @@ body {
   border-radius: 12px;
   padding: 2rem;
   border: 1px solid var(--silver);
-  box-shadow: 0 12px 28px color-mix(in srgb, var(--jet-black) 40%, transparent);
+  border-top: 4px solid var(--coral-glow);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--jet-black) 10%, transparent);
 }
 
 .auth-brand {
@@ -53,6 +54,7 @@ body {
   height: 10px;
   border-radius: 50%;
   background-color: var(--coral-glow);
+  flex-shrink: 0;
 }
 
 .auth-brand-name {
@@ -221,8 +223,8 @@ body {
 
 .dashboard-shell {
   min-height: 100vh;
-  background-color: var(--jet-black);
-  color: var(--white);
+  background-color: var(--white);
+  color: var(--jet-black);
   display: flex;
   flex-direction: column;
 }
@@ -232,8 +234,14 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 1rem 2rem;
-  background-color: var(--blue-slate);
-  border-bottom: 1px solid color-mix(in srgb, var(--silver) 30%, transparent);
+  background-color: var(--jet-black);
+  border-bottom: 3px solid var(--coral-glow);
+}
+
+.dashboard-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .dashboard-header h1 {
@@ -254,27 +262,332 @@ body {
 
 .dashboard-content {
   flex: 1;
-  max-width: 900px;
+  max-width: 1120px;
   width: 100%;
-  margin: 2.5rem auto;
+  margin: 2rem auto;
   padding: 0 1.5rem;
 }
 
-.dashboard-card {
+.dashboard-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--silver);
+  flex-wrap: wrap;
+}
+
+.dashboard-heading {
+  font-size: 1.5rem;
+  color: var(--jet-black);
+}
+
+.dashboard-subheading {
+  font-size: 0.9rem;
+  color: var(--blue-slate);
+  margin-top: 0.2rem;
+}
+
+.dashboard-create-btn,
+.dashboard-retry-btn {
+  width: auto;
+  margin-top: 0;
+  padding: 0.65rem 1.25rem;
+}
+
+.dashboard-status-card,
+.empty-state {
   background-color: var(--white);
   color: var(--jet-black);
   border-radius: 12px;
-  padding: 2rem;
+  padding: 2.5rem 2rem;
   border: 1px solid var(--silver);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
 }
 
-.dashboard-card h2 {
-  font-size: 1.35rem;
-  margin-bottom: 0.5rem;
-}
-
-.dashboard-card p {
+.empty-state p {
   color: var(--blue-slate);
+}
+
+.status-error-text {
+  color: var(--jet-black);
+  font-weight: 500;
+}
+
+.notes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+.note-card {
+  background-color: var(--white);
+  color: var(--jet-black);
+  border: 1px solid var(--silver);
+  border-top: 4px solid var(--coral-glow);
+  border-radius: 12px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 185px;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--jet-black) 6%, transparent);
+  transition: border-color 0.15s ease;
+}
+
+.note-card:hover {
+  border-color: var(--blue-slate);
+}
+
+.note-card-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--jet-black);
+  margin-bottom: 0.5rem;
+  word-break: break-word;
+}
+
+.note-card-preview {
+  font-size: 0.9rem;
+  color: var(--blue-slate);
+  word-break: break-word;
+}
+
+.note-card-preview--empty {
+  font-style: italic;
+}
+
+.note-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--silver);
+}
+
+.note-card-date {
+  font-size: 0.8rem;
+  color: var(--blue-slate);
+}
+
+.note-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-card {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--white);
+  background-color: var(--blue-slate);
+  border: 1px solid var(--blue-slate);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.btn-card:hover {
+  background-color: var(--jet-black);
+  border-color: var(--jet-black);
+}
+
+.btn-card--danger {
+  background-color: var(--white);
+  color: var(--jet-black);
+  border-color: var(--coral-glow);
+}
+
+.btn-card--danger:hover {
+  background-color: var(--coral-glow);
+  color: var(--jet-black);
+}
+
+.pagination-bar {
+  margin-top: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.pagination-info {
+  font-size: 0.9rem;
+  color: var(--jet-black);
+  font-weight: 600;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: color-mix(in srgb, var(--jet-black) 65%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 50;
+}
+
+.modal-dialog {
+  width: 100%;
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background-color: var(--white);
+  color: var(--jet-black);
+  border-radius: 12px;
+  border: 1px solid var(--silver);
+  padding: 1.5rem;
+  box-shadow: 0 20px 40px color-mix(in srgb, var(--jet-black) 25%, transparent);
+}
+
+.modal-dialog--wide {
+  max-width: 680px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+
+.modal-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--jet-black);
+}
+
+.modal-close {
+  background: transparent;
+  border: 1px solid var(--silver);
+  border-radius: 6px;
+  color: var(--jet-black);
+  font-size: 1.25rem;
+  line-height: 1;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+}
+
+.modal-close:hover:not(:disabled) {
+  background-color: var(--silver);
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.modal-submit-btn {
+  width: auto;
+  margin-top: 0;
+  padding: 0.55rem 1.2rem;
+}
+
+.delete-modal-text {
+  font-size: 0.95rem;
+  color: var(--blue-slate);
+  margin-bottom: 1.25rem;
+  word-break: break-word;
+}
+
+.tiptap-editor {
+  border: 1px solid var(--silver);
+  border-radius: 8px;
+  background-color: var(--white);
+  overflow: hidden;
+}
+
+.tiptap-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  background-color: color-mix(in srgb, var(--silver) 22%, var(--white));
+  border-bottom: 1px solid var(--silver);
+}
+
+.tiptap-btn {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--jet-black);
+  background-color: var(--white);
+  border: 1px solid var(--silver);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tiptap-btn:hover:not(:disabled) {
+  border-color: var(--blue-slate);
+}
+
+.tiptap-btn--active {
+  background-color: var(--coral-glow);
+  border-color: var(--coral-glow);
+  color: var(--jet-black);
+}
+
+.tiptap-btn:disabled {
+  background-color: var(--silver);
+  color: var(--jet-black);
+  cursor: not-allowed;
+}
+
+.tiptap-content .ProseMirror {
+  min-height: 200px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 0.85rem;
+  outline: none;
+  color: var(--jet-black);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.tiptap-content .ProseMirror p,
+.tiptap-content .ProseMirror ul,
+.tiptap-content .ProseMirror ol,
+.tiptap-content .ProseMirror blockquote,
+.tiptap-content .ProseMirror h2 {
+  margin-bottom: 0.65rem;
+}
+
+.tiptap-content .ProseMirror ul,
+.tiptap-content .ProseMirror ol {
+  padding-left: 1.4rem;
+}
+
+.tiptap-content .ProseMirror blockquote {
+  border-left: 3px solid var(--coral-glow);
+  padding-left: 0.75rem;
+  color: var(--blue-slate);
+}
+
+.tiptap-content .ProseMirror code {
+  background-color: color-mix(in srgb, var(--silver) 35%, var(--white));
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+  font-family: monospace;
+}
+
+.tiptap-loading {
+  padding: 1rem;
+  color: var(--blue-slate);
+  border: 1px solid var(--silver);
+  border-radius: 8px;
 }
 
 .loading-screen {
@@ -282,8 +595,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--jet-black);
-  color: var(--white);
+  background-color: var(--white);
+  color: var(--jet-black);
   font-size: 1rem;
 }
 
@@ -296,5 +609,10 @@ body {
     padding: 1rem;
     flex-wrap: wrap;
     gap: 0.75rem;
+  }
+
+  .modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
   }
 }
