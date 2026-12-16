@@ -6,7 +6,9 @@ import {
   saveAuthSession,
 } from "../utils/authStorage";
 
-export type AuthUser = StoredUser;
+export interface AuthUser extends StoredUser {
+  createdAt?: string;
+}
 
 export interface AuthPayload {
   user: AuthUser;
@@ -22,6 +24,11 @@ export interface SignupRequest {
   name: string;
   email: string;
   password: string;
+}
+
+export interface UpdatePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
 }
 
 interface ApiResponse<T> {
@@ -79,6 +86,21 @@ export const getMe = async (): Promise<AuthUser> => {
     });
 
     return response.data.user;
+  } catch (error: unknown) {
+    throw error;
+  }
+};
+
+export const updatePassword = async (
+  payload: UpdatePasswordRequest
+): Promise<string> => {
+  try {
+    const response = await apiRequest<ApiResponse<null>>("/auth/password", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+
+    return response.message || "Password updated successfully";
   } catch (error: unknown) {
     throw error;
   }

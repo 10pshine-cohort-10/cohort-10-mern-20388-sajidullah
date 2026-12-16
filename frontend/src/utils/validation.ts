@@ -7,6 +7,12 @@ export interface SignupFormErrors extends LoginFormErrors {
   name?: string;
 }
 
+export interface PasswordUpdateErrors {
+  currentPassword?: string;
+  newPassword?: string;
+  confirmPassword?: string;
+}
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const MAX_EMAIL_LENGTH = 254;
 const MAX_PASSWORD_BYTES = 72;
@@ -76,6 +82,33 @@ export const validateSignupForm = (
   const passwordError = validatePassword(password);
   if (passwordError) {
     errors.password = passwordError;
+  }
+
+  return errors;
+};
+
+export const validatePasswordUpdateForm = (
+  currentPassword: string,
+  newPassword: string,
+  confirmPassword: string
+): PasswordUpdateErrors => {
+  const errors: PasswordUpdateErrors = {};
+
+  if (!currentPassword) {
+    errors.currentPassword = "Current password is required";
+  }
+
+  const newPasswordError = validatePassword(newPassword);
+  if (newPasswordError) {
+    errors.newPassword = newPasswordError;
+  } else if (currentPassword && newPassword === currentPassword) {
+    errors.newPassword = "New password must be different from current password";
+  }
+
+  if (!confirmPassword) {
+    errors.confirmPassword = "Please confirm your new password";
+  } else if (confirmPassword !== newPassword) {
+    errors.confirmPassword = "Passwords do not match";
   }
 
   return errors;
