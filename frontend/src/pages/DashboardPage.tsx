@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  ChangeEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useNavigate } from "react-router-dom";
 import { DeleteConfirmModal } from "../components/DeleteConfirmModal";
 import { Navbar } from "../components/Navbar";
@@ -14,7 +21,6 @@ import {
   updateNote,
 } from "../services/noteService";
 import { clearAuthSession } from "../utils/authStorage";
-import { MAX_NOTES_PER_USER } from "../utils/noteHelpers";
 
 const NOTES_PER_PAGE = 12;
 
@@ -32,6 +38,8 @@ export const DashboardPage = () => {
   const [notes, setNotes] = useState<Note[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>(DEFAULT_PAGINATION);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [searchInput, setSearchInput] = useState<string>("");
+  const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [isLoadingNotes, setIsLoadingNotes] = useState<boolean>(true);
   const [notesError, setNotesError] = useState<string>("");
 
@@ -47,6 +55,16 @@ export const DashboardPage = () => {
       shellRef.current.inert = isAnyModalOpen;
     }
   }, [isAnyModalOpen]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [searchInput]);
 
   const handleAuthRejection = useCallback(
     (error: unknown): boolean => {
@@ -72,7 +90,12 @@ export const DashboardPage = () => {
       setNotesError("");
 
       try {
-        const result = await getNotes(currentPage, NOTES_PER_PAGE, controller.signal);
+        const result = await getNotes(
+          currentPage,
+          NOTES_PER_PAGE,
+          debouncedSearch,
+          controller.signal
+        );
         if (!isMounted || controller.signal.aborted) {
           return;
         }
@@ -110,7 +133,22 @@ export const DashboardPage = () => {
       isMounted = false;
       controller.abort();
     };
-  }, [currentPage, refreshTick, handleAuthRejection]);
+  }, [currentPage, debouncedSearch, refreshTick, handleAuthRejection]);
+
+  const handleSearchChange = (event: ChangeEvent<HTMLInputElement>): void => {
+    setSearchInput(event.target.value);
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    }
+  };
+
+  const handleClearSearch = (): void => {
+    setSearchInput("");
+    setDebouncedSearch("");
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    }
+  };
 
   const handleOpenCreateModal = (): void => {
     setEditingNote(null);
@@ -173,7 +211,9 @@ export const DashboardPage = () => {
     }
   };
 
-  const isQuotaReached = pagination.totalResults >= MAX_NOTES_PER_USER;
+  const totalCountLabel = `${pagination.totalResults} ${
+    pagination.totalResults === 1 ? "note" : "notes"
+  }`;
 
   return (
     <>
@@ -188,23 +228,40 @@ export const DashboardPage = () => {
           <section className="dashboard-toolbar">
             <div>
               <h2 className="dashboard-heading">Your Notes</h2>
-              <p className="dashboard-subheading">
-                {pagination.totalResults} of {MAX_NOTES_PER_USER} notes used
-              </p>
+              <p className="dashboard-subheading">{totalCountLabel}</p>
             </div>
-            <button
-              type="button"
-              className="btn-primary dashboard-create-btn"
-              onClick={handleOpenCreateModal}
-              disabled={isQuotaReached || isLoadingNotes}
-              title={
-                isQuotaReached
-                  ? `Maximum limit of ${MAX_NOTES_PER_USER} notes reached`
-                  : undefined
-              }
-            >
-              {isQuotaReached ? "Note Limit Reached" : "+ New Note"}
-            </button>
+
+            <div className="dashboard-toolbar-actions">
+              <div className="search-input-wrap">
+                <input
+                  type="search"
+                  className="form-input search-input"
+                  value={searchInput}
+                  onChange={handleSearchChange}
+                  placeholder="Search notes by title..."
+                  aria-label="Search notes by title"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    className="search-clear-btn"
+                    onClick={handleClearSearch}
+                    aria-label="Clear search"
+                  >
+                    &times;
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="btn-primary dashboard-create-btn"
+                onClick={handleOpenCreateModal}
+                disabled={isLoadingNotes}
+              >
+                + New Note
+              </button>
+            </div>
           </section>
 
           {isLoadingNotes && (
@@ -228,15 +285,31 @@ export const DashboardPage = () => {
 
           {!isLoadingNotes && !notesError && notes.length === 0 && (
             <div className="empty-state">
-              <h3>No notes yet</h3>
-              <p>Create your first rich-text note to get started.</p>
-              <button
-                type="button"
-                className="btn-primary dashboard-retry-btn"
-                onClick={handleOpenCreateModal}
-              >
-                Create First Note
-              </button>
+              {debouncedSearch ? (
+                <>
+                  <h3>No matching notes</h3>
+                  <p>No notes found with title matching &ldquo;{debouncedSearch}&rdquo;.</p>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={handleClearSearch}
+                  >
+                    Clear Search
+                  </button>
+                </>
+              ) : (
+                <>
+                  <h3>No notes yet</h3>
+                  <p>Create your first rich-text note to get started.</p>
+                  <button
+                    type="button"
+                    className="btn-primary dashboard-retry-btn"
+                    onClick={handleOpenCreateModal}
+                  >
+                    Create First Note
+                  </button>
+                </>
+              )}
             </div>
           )}
 

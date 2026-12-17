@@ -140,6 +140,26 @@ describe("Notes API & User Isolation", () => {
 
       expect(res.status).to.equal(400);
     });
+
+    it("filters notes by title when search query parameter is provided", async () => {
+      const limitStub = sinon.stub().resolves([]);
+      const skipStub = sinon.stub().returns({ limit: limitStub });
+      const sortStub = sinon.stub().returns({ skip: skipStub });
+      const findStub = sinon.stub(Note, "find").returns({ sort: sortStub } as never);
+      sinon.stub(Note, "countDocuments").resolves(0);
+
+      const res = await request(app)
+        .get("/api/notes?search=meeting")
+        .set("Authorization", `Bearer ${userAToken}`);
+
+      expect(res.status).to.equal(200);
+      expect(
+        findStub.calledWith({
+          user: userAId,
+          title: { $regex: "meeting", $options: "i" },
+        })
+      ).to.equal(true);
+    });
   });
 
   describe("User Isolation on Single-Note Routes", () => {

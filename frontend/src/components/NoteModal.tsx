@@ -1,6 +1,10 @@
 import { ChangeEvent, FormEvent, MouseEvent, useEffect, useRef, useState } from "react";
 import { Note } from "../services/noteService";
-import { MAX_NOTE_TITLE_LENGTH, validateNoteTitle } from "../utils/noteHelpers";
+import {
+  MAX_NOTE_TITLE_LENGTH,
+  isNoteContentEmpty,
+  validateNoteTitle,
+} from "../utils/noteHelpers";
 import { useModalFocus } from "../utils/useModalFocus";
 import { FormInput } from "./FormInput";
 import { RichTextEditor } from "./RichTextEditor";
@@ -23,6 +27,7 @@ export const NoteModal = ({ note, onClose, onSave }: NoteModalProps) => {
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
   const isEditing = note !== null;
+  const isDescriptionEmpty = isNoteContentEmpty(content);
 
   useModalFocus(dialogRef);
 
@@ -141,6 +146,12 @@ export const NoteModal = ({ note, onClose, onSave }: NoteModalProps) => {
 
           <div className="form-field">
             <span className="form-label">Content</span>
+            {isDescriptionEmpty && (
+              <div className="warning-banner" role="status">
+                Description is empty. You can still save this note, or add
+                details below.
+              </div>
+            )}
             <RichTextEditor
               content={content}
               onChange={handleContentChange}
