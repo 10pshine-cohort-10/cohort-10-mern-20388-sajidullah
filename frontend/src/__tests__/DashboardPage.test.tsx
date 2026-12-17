@@ -157,7 +157,7 @@ describe("DashboardPage", () => {
     });
   });
 
-  it("blocks empty title in NoteModal but warns and allows saving with empty description", async () => {
+  it("blocks empty title in NoteModal and shows empty-description popup only on submit", async () => {
     const user = userEvent.setup();
     const handleSave = jest.fn().mockResolvedValue(undefined);
     const handleClose = jest.fn();
@@ -167,8 +167,8 @@ describe("DashboardPage", () => {
     );
 
     expect(
-      screen.getByText(/Description is empty\. You can still save this note/i)
-    ).toBeInTheDocument();
+      screen.queryByText(/Save without description\?/i)
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Create Note" }));
     expect(screen.getByText("Note title is required")).toBeInTheDocument();
@@ -176,6 +176,13 @@ describe("DashboardPage", () => {
 
     await user.type(screen.getByLabelText(/Title/i), "Title Only Note");
     await user.click(screen.getByRole("button", { name: "Create Note" }));
+
+    expect(
+      screen.getByRole("alertdialog", { name: /Save without description\?/i })
+    ).toBeInTheDocument();
+    expect(handleSave).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Save Anyway" }));
 
     await waitFor(() => {
       expect(handleSave).toHaveBeenCalledWith(
