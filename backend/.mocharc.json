@@ -1,0 +1,5 @@
+{
+  "node-option": ["import=tsx"],
+  "spec": ["test/auth.test.ts", "test/notes.test.ts"],
+  "timeout": 5000
+}
