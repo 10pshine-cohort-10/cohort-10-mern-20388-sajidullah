@@ -114,12 +114,26 @@ export const createNote = async (
   }
 };
 
+const escapeRegExp = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 export const getNotes = async (
   userId: string,
-  pagination: NotePagination
+  pagination: NotePagination,
+  search?: string
 ): Promise<{ notes: INote[]; total: number }> => {
   try {
-    const filter = { user: userId };
+    const filter: { user: string; title?: { $regex: string; $options: string } } = {
+      user: userId,
+    };
+
+    if (search) {
+      filter.title = {
+        $regex: escapeRegExp(search),
+        $options: "i",
+      };
+    }
+
     const [notes, total] = await Promise.all([
       Note.find(filter)
         .sort({ createdAt: -1, _id: -1 })

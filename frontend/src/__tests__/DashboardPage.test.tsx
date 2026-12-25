@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { NoteModal } from "../components/NoteModal";
 import { DashboardPage } from "../pages/DashboardPage";
 import { deleteNote, getNotes } from "../services/noteService";
 
@@ -121,5 +122,73 @@ describe("DashboardPage", () => {
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(await screen.findByText("No notes yet")).toBeInTheDocument();
+  });
+
+  it("filters notes by title using the search input", async () => {
+    const user = userEvent.setup();
+    mockedGetNotes
+      .mockResolvedValueOnce({
+        notes: [],
+        pagination: { page: 1, limit: 12, totalResults: 0, totalPages: 0 },
+      })
+      .mockResolvedValueOnce({
+        notes: [],
+        pagination: { page: 1, limit: 12, totalResults: 0, totalPages: 0 },
+      });
+
+    render(
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText("No notes yet")).toBeInTheDocument();
+
+    const searchInput = screen.getByLabelText("Search notes by title");
+    await user.type(searchInput, "sprint");
+
+    await waitFor(() => {
+      expect(mockedGetNotes).toHaveBeenLastCalledWith(
+        1,
+        12,
+        "sprint",
+        expect.any(AbortSignal)
+      );
+    });
+  });
+
+  it("blocks empty title in NoteModal and shows empty-description popup only on submit", async () => {
+    const user = userEvent.setup();
+    const handleSave = jest.fn().mockResolvedValue(undefined);
+    const handleClose = jest.fn();
+
+    render(
+      <NoteModal note={null} onClose={handleClose} onSave={handleSave} />
+    );
+
+    expect(
+      screen.queryByText(/Save without description\?/i)
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Create Note" }));
+    expect(screen.getByText("Note title is required")).toBeInTheDocument();
+    expect(handleSave).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText(/Title/i), "Title Only Note");
+    await user.click(screen.getByRole("button", { name: "Create Note" }));
+
+    expect(
+      screen.getByRole("alertdialog", { name: /Save without description\?/i })
+    ).toBeInTheDocument();
+    expect(handleSave).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Save Anyway" }));
+
+    await waitFor(() => {
+      expect(handleSave).toHaveBeenCalledWith(
+        { title: "Title Only Note", content: "" },
+        undefined
+      );
+    });
   });
 });

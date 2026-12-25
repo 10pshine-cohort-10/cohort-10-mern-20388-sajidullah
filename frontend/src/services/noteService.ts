@@ -41,6 +41,7 @@ interface ApiResponse<T> {
 export const getNotes = async (
   page = 1,
   limit = 12,
+  search = "",
   signal?: AbortSignal
 ): Promise<NotesListPayload> => {
   try {
@@ -48,6 +49,11 @@ export const getNotes = async (
       page: String(page),
       limit: String(limit),
     });
+
+    const trimmedSearch = search.trim();
+    if (trimmedSearch) {
+      query.set("search", trimmedSearch);
+    }
 
     const response = await apiRequest<ApiResponse<NotesListPayload>>(
       `/notes?${query.toString()}`,

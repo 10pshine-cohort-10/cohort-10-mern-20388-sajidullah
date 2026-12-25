@@ -80,7 +80,6 @@ export const Navbar = () => {
       <div className="dashboard-header-inner">
         <Link className="dashboard-brand" to="/">
           <h1>Notes Workspace</h1>
-          <span className="auth-brand-dot" aria-hidden="true" />
         </Link>
 
         <div className="profile-menu-container" ref={menuContainerRef}>

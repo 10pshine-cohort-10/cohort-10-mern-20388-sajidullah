@@ -100,7 +100,13 @@ export const getAll = async (
     }
 
     const pagination = parseNotePagination(req.query.page, req.query.limit);
-    const { notes, total } = await getNotes(req.user.id, pagination);
+    const rawSearch = req.query.search;
+    if (rawSearch !== undefined && typeof rawSearch !== "string") {
+      throw new AppError("search must be a string", 400);
+    }
+
+    const search = typeof rawSearch === "string" ? rawSearch.trim() : undefined;
+    const { notes, total } = await getNotes(req.user.id, pagination, search);
 
     res.status(200).json({
       status: "success",

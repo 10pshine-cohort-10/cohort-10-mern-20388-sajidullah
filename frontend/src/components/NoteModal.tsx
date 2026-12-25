@@ -1,6 +1,10 @@
 import { ChangeEvent, FormEvent, MouseEvent, useEffect, useRef, useState } from "react";
 import { Note } from "../services/noteService";
-import { MAX_NOTE_TITLE_LENGTH, validateNoteTitle } from "../utils/noteHelpers";
+import {
+  MAX_NOTE_TITLE_LENGTH,
+  isNoteContentEmpty,
+  validateNoteTitle,
+} from "../utils/noteHelpers";
 import { useModalFocus } from "../utils/useModalFocus";
 import { FormInput } from "./FormInput";
 import { RichTextEditor } from "./RichTextEditor";
@@ -20,6 +24,7 @@ export const NoteModal = ({ note, onClose, onSave }: NoteModalProps) => {
   const [content, setContent] = useState<string>(note?.content ?? "");
   const [titleError, setTitleError] = useState<string>("");
   const [serverError, setServerError] = useState<string>("");
+  const [showEmptyDescPopup, setShowEmptyDescPopup] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
   const isEditing = note !== null;
@@ -29,7 +34,11 @@ export const NoteModal = ({ note, onClose, onSave }: NoteModalProps) => {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key === "Escape" && !isSaving) {
-        onClose();
+        if (showEmptyDescPopup) {
+          setShowEmptyDescPopup(false);
+        } else {
+          onClose();
+        }
       }
     };
 
@@ -37,7 +46,7 @@ export const NoteModal = ({ note, onClose, onSave }: NoteModalProps) => {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isSaving, onClose]);
+  }, [isSaving, showEmptyDescPopup, onClose]);
 
   const handleTitleChange = (event: ChangeEvent<HTMLInputElement>): void => {
     setTitle(event.target.value);
@@ -49,28 +58,22 @@ export const NoteModal = ({ note, onClose, onSave }: NoteModalProps) => {
 
   const handleContentChange = (html: string): void => {
     setContent(html);
+    if (showEmptyDescPopup && !isNoteContentEmpty(html)) {
+      setShowEmptyDescPopup(false);
+    }
     if (serverError) {
       setServerError("");
     }
   };
 
   const handleBackdropClick = (event: MouseEvent<HTMLDivElement>): void => {
-    if (event.target === event.currentTarget && !isSaving) {
+    if (event.target === event.currentTarget && !isSaving && !showEmptyDescPopup) {
       onClose();
     }
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
-    setServerError("");
-
-    const validationError = validateNoteTitle(title);
-    if (validationError) {
-      setTitleError(validationError);
-      return;
-    }
-
-    setTitleError("");
+  const executeSave = async (): Promise<void> => {
+    setShowEmptyDescPopup(false);
     setIsSaving(true);
 
     try {
@@ -90,6 +93,26 @@ export const NoteModal = ({ note, onClose, onSave }: NoteModalProps) => {
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    setServerError("");
+
+    const validationError = validateNoteTitle(title);
+    if (validationError) {
+      setTitleError(validationError);
+      return;
+    }
+
+    setTitleError("");
+
+    if (isNoteContentEmpty(content)) {
+      setShowEmptyDescPopup(true);
+      return;
+    }
+
+    await executeSave();
   };
 
   return (
@@ -172,6 +195,43 @@ export const NoteModal = ({ note, onClose, onSave }: NoteModalProps) => {
             </button>
           </div>
         </form>
+
+        {showEmptyDescPopup && (
+          <div
+            className="modal-suboverlay"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="empty-desc-title"
+          >
+            <div className="modal-subdialog">
+              <h3 id="empty-desc-title" className="modal-subdialog-title">
+                Save without description?
+              </h3>
+              <p className="modal-subdialog-text">
+                This note currently has no description. Do you want to save it
+                anyway?
+              </p>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setShowEmptyDescPopup(false)}
+                  disabled={isSaving}
+                >
+                  Add Description
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary modal-submit-btn"
+                  onClick={() => void executeSave()}
+                  disabled={isSaving}
+                >
+                  Save Anyway
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
