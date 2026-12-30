@@ -13,7 +13,8 @@ export interface PasswordUpdateErrors {
   confirmPassword?: string;
 }
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+const EMAIL_REGEX =
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/;
 const MAX_EMAIL_LENGTH = 254;
 const MAX_PASSWORD_BYTES = 72;
 

@@ -550,6 +550,7 @@ body {
 }
 
 .modal-dialog {
+  position: relative;
   width: 100%;
   max-width: 460px;
   max-height: 90vh;
@@ -560,6 +561,42 @@ body {
   border: 1px solid var(--silver);
   padding: 1.5rem;
   box-shadow: 0 20px 40px color-mix(in srgb, var(--jet-black) 25%, transparent);
+}
+
+.modal-suboverlay {
+  position: absolute;
+  inset: 0;
+  background-color: color-mix(in srgb, var(--jet-black) 55%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  border-radius: 12px;
+  z-index: 10;
+}
+
+.modal-subdialog {
+  width: 100%;
+  max-width: 380px;
+  background-color: var(--white);
+  border: 1px solid var(--silver);
+  border-top: 4px solid var(--coral-glow);
+  border-radius: 10px;
+  padding: 1.25rem;
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--jet-black) 25%, transparent);
+}
+
+.modal-subdialog-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--jet-black);
+  margin-bottom: 0.45rem;
+}
+
+.modal-subdialog-text {
+  font-size: 0.9rem;
+  color: var(--blue-slate);
+  margin-bottom: 1.1rem;
 }
 
 .modal-dialog--wide {
@@ -803,6 +840,51 @@ body {
   border: 1px solid var(--blue-slate);
   border-left: 4px solid var(--blue-slate);
   margin-bottom: 1rem;
+}
+
+.warning-banner {
+  padding: 0.6rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--jet-black);
+  background-color: color-mix(in srgb, var(--coral-glow) 10%, var(--white));
+  border: 1px solid var(--silver);
+  border-left: 3px solid var(--coral-glow);
+}
+
+.dashboard-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-input {
+  width: 240px;
+  padding-right: 2rem;
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 0.5rem;
+  background: transparent;
+  border: none;
+  color: var(--blue-slate);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0.15rem 0.25rem;
+}
+
+.search-clear-btn:hover {
+  color: var(--jet-black);
 }
 
 @media (max-width: 480px) {

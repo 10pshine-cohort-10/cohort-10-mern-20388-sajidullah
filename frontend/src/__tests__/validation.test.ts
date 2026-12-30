@@ -10,12 +10,14 @@ import {
 } from "../utils/validation";
 
 describe("Auth & Profile Validation", () => {
-  it("validates login credentials", () => {
+  it("validates login credentials and rejects invalid email formats", () => {
     expect(validateLoginForm("user@example.com", "secret123")).toEqual({});
 
-    const errors = validateLoginForm("bad-email", "");
-    expect(errors.email).toBe("Please enter a valid email address");
-    expect(errors.password).toBe("Password is required");
+    for (const invalidEmail of ["bad-email", "user@domain", "user@domain.1", "user@domain.c"]) {
+      const errors = validateLoginForm(invalidEmail, "");
+      expect(errors.email).toBe("Please enter a valid email address");
+      expect(errors.password).toBe("Password is required");
+    }
   });
 
   it("enforces 72-byte UTF-8 password limit on signup", () => {

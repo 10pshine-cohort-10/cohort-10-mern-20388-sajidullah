@@ -55,6 +55,10 @@ export const extractNotePreview = (html: string, maxLength = 140): string => {
   return `${normalized.slice(0, maxLength).trimEnd()}...`;
 };
 
+export const isNoteContentEmpty = (html: string): boolean => {
+  return extractNotePreview(html).length === 0;
+};
+
 export const validateNoteTitle = (title: string): string | undefined => {
   const trimmed = title.trim();
   if (!trimmed) {
