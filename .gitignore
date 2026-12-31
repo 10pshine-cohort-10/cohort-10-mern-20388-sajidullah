@@ -21,6 +21,7 @@ pino.log
 # Testing & Coverage
 coverage/
 .nyc_output/
+.scannerwork/
 
 # OS Files
 .DS_Store

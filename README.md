@@ -1,46 +1,107 @@
-# cohort-10-mern-20388-sajidullah
-Cohort 10 — MERN (NodeJS+ReactJS) Notes Application for Sajidullah Khan.
+# Notes Application (MERN + TypeScript)
+
+Full-stack Notes application built for the 10Pearls SHINE Virtual Internship (Cohort 10) with JWT authentication, per-user record isolation, rich-text editing, and automated test coverage.
+
+## Tech Stack
+
+- **Backend:** Node.js, Express, TypeScript, Mongoose (MongoDB), Pino, `bcryptjs`, `jsonwebtoken`, `helmet`, `cors`, `express-rate-limit`, `sanitize-html`
+- **Frontend:** React, TypeScript, Vite, React Router, TipTap, DOMPurify
+- **Testing & Quality:** Mocha, Chai, Supertest, Sinon, Jest, React Testing Library, SonarQube
+
+## Features
+
+- User signup, login, profile view, password update, and server-side token revocation on logout
+- Strict per-user note ownership checks on all read, update, and delete endpoints
+- Rich-text editing via TipTap with server-side (`sanitize-html`) and client-side (`dompurify`) HTML sanitization
+- Title search (`GET /api/notes?search=...`), bounded pagination (`page`, `limit`), and empty-description save confirmation
+
+## Project Structure
+
+```text
+.
+├── backend/
+│   ├── src/
+│   │   ├── config/        # DB connection and Pino logger
+│   │   ├── controllers/   # Request/response handling
+│   │   ├── middlewares/   # Auth, rate limiting, error handler
+│   │   ├── models/        # Mongoose schemas
+│   │   ├── routes/        # API route definitions
+│   │   └── services/      # Business logic and isolation checks
+│   └── test/              # Backend unit & integration tests
+├── frontend/
+│   └── src/
+│       ├── __tests__/     # Jest + React Testing Library tests
+│       ├── components/    # Reusable UI components and modals
+│       ├── pages/         # Auth, dashboard, and profile pages
+│       ├── services/      # Typed API clients
+│       └── utils/         # Validation, storage, and helpers
+└── sonar-project.properties
+```
 
 ## Getting Started
 
-### Backend Setup Instructions
+### 1. Backend Setup
 
-1. Navigate to the backend directory:
-   ```bash
-   cd backend
-   ```
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+Update `backend/.env` with a MongoDB URI and a strong `JWT_SECRET` (minimum 32 characters). Make sure MongoDB is running, then start the server:
 
-3. Create your local environment file:
-   ```bash
-   cp .env.example .env
-   ```
+```bash
+npm run dev
+```
 
-4. Ensure MongoDB is running at the configured URI (default: `mongodb://localhost:27017`):
-   ```bash
-   # Start your local MongoDB service or container
-   ```
+Verify the server at `http://localhost:5000/api/health`.
 
-5. Start the development server:
-   ```bash
-   npm run dev
-   ```
+### 2. Frontend Setup
 
-6. Health Check:
-   Verify server status by opening `http://localhost:5000/api/health`.
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-## Notes API
+The app runs on `http://localhost:5173` and proxies `/api` requests to `http://localhost:5000`.
 
-Creating notes is limited to 100 notes per account. `GET /api/notes` returns
-the first 20 notes by default and supports `page` and `limit` query parameters.
-Both values must be positive integers, and `limit` cannot exceed 100. The
-response includes pagination metadata (`page`, `limit`, `totalResults`, and
-`totalPages`) alongside the notes. For example, use
-`GET /api/notes?page=2&limit=10` to request the second page.
+## API Overview
 
-`POST /api/auth/logout` requires the current bearer token. It revokes that
-token, which is rejected by subsequent authenticated requests until its expiry.
+- `GET /api/health` — Server health check
+- `POST /api/auth/signup` — Register a new user
+- `POST /api/auth/login` — Authenticate and receive a JWT
+- `POST /api/auth/logout` — Revoke the active bearer token
+- `GET /api/auth/me` — Fetch the authenticated user's profile
+- `PUT /api/auth/password` — Update the authenticated user's password
+- `GET /api/notes` — List paginated notes (`page`, `limit`, optional `search` by title)
+- `POST /api/notes` — Create a sanitized note
+- `GET /api/notes/:id` — Fetch a single owned note
+- `PUT /api/notes/:id` — Update an owned note
+- `DELETE /api/notes/:id` — Delete an owned note
+
+## Testing & Coverage
+
+Run backend tests and coverage:
+
+```bash
+cd backend
+npm test
+npm run test:coverage
+```
+
+Run frontend tests and coverage:
+
+```bash
+cd frontend
+npm test
+npm run test:coverage
+```
+
+## SonarQube Analysis
+
+Generate coverage reports for both `backend/` and `frontend/` first (`npm run test:coverage` in each), then run the SonarQube scanner from the repository root:
+
+```bash
+sonar-scanner
+```
